@@ -31,6 +31,35 @@ class FrameCrop {
     return FrameCrop(Rect.fromLTRB(0, top, 1, top + share));
   }
 
+  /// The largest 16:10 part, moved so the [faces] (fractions of the
+  /// photo) are in it - horizontally in the middle, a bit above the middle
+  /// vertically. Zoomed out past the photo when they don't fit otherwise.
+  factory FrameCrop.aroundFaces(double width, double height, List<Rect> faces) {
+    final plain = FrameCrop.initial(width, height);
+    if (faces.isEmpty) return plain;
+    final union = faces.reduce((a, b) => a.expandToInclude(b));
+    // In units of the photo's height, so x and y measure alike.
+    final aspect = width / height;
+    final zoomOut = [
+      1.0,
+      union.width * aspect * 1.3 / (plain.rect.width * aspect),
+      union.height * 1.5 / plain.rect.height,
+    ].reduce(math.max);
+    final cropWidth = plain.rect.width * aspect * zoomOut;
+    final cropHeight = plain.rect.height * zoomOut;
+    double place(double start, double size, double photo) =>
+        size <= photo ? start.clamp(0.0, photo - size) : (photo - size) / 2;
+    final left = place(
+      union.center.dx * aspect - cropWidth / 2,
+      cropWidth,
+      aspect,
+    );
+    final top = place(union.center.dy - cropHeight * 0.4, cropHeight, 1);
+    return FrameCrop(
+      Rect.fromLTWH(left / aspect, top, cropWidth / aspect, cropHeight),
+    );
+  }
+
   final Rect rect;
   final bool isWhole;
 

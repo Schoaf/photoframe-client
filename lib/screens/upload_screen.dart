@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import '../l10n/app_localizations.dart';
 import '../models/frame_crop.dart';
 import '../services/error_text.dart';
+import '../services/face_finder.dart';
 import '../services/image_size.dart';
 import '../state/account.dart';
 import '../state/upload_queue.dart';
@@ -33,6 +34,15 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
   ];
   late final _crops = List<FrameCrop?>.filled(widget.files.length, null);
 
+  /// Whether the user changed a photo's part - then the faces don't move
+  /// it any more.
+  late final _isEdited = List.filled(widget.files.length, false);
+  final _faceFinder = FaceFinder();
+  late final _faceCrops = List<Future<FrameCrop?>?>.filled(
+    widget.files.length,
+    null,
+  );
+
   /// The photos' ids in the upload queue, once they are in it.
   List<String>? _queueIds;
 
@@ -42,10 +52,34 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
   bool _hasStarted = false;
 
   @override
+  void initState() {
+    super.initState();
+    _findFacesAround(0);
+  }
+
+  @override
   void dispose() {
     _pages.dispose();
+    _faceFinder.close();
     super.dispose();
   }
+
+  /// The faces of the shown photo and the next, so it's ready on turning.
+  void _findFacesAround(int page) {
+    _faceCrop(page);
+    if (page + 1 < widget.files.length) _faceCrop(page + 1);
+  }
+
+  /// The default part around the photo's faces, once - and shown unless
+  /// the user set a part already.
+  Future<FrameCrop?> _faceCrop(int index) => _faceCrops[index] ??= _faceFinder
+      .cropFor(widget.files[index].path)
+      .then((crop) {
+        if (crop != null && mounted && !_isEdited[index]) {
+          setState(() => _crops[index] = _lastPart[index] = crop);
+        }
+        return crop;
+      });
 
   /// The queue entries of the photos - null for one that is done.
   List<QueuedPhoto?> _queued(List<QueuedPhoto> queue) => [
@@ -80,6 +114,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
 
   /// For a photo never looked at: the default section.
   Future<FrameCrop> _initialCrop(int index) async {
+    if (await _faceCrop(index) case final crop?) return crop;
     final size = await imageSize(previewOf(_previews[index], edge: 64));
     return FrameCrop.initial(size.width, size.height);
   }
@@ -163,7 +198,10 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
             // photo - the arrows in the app bar turn the page instead.
             physics: const NeverScrollableScrollPhysics(),
             itemCount: count,
-            onPageChanged: (page) => setState(() => _page = page),
+            onPageChanged: (page) {
+              setState(() => _page = page);
+              _findFacesAround(page);
+            },
             itemBuilder: (context, index) => Center(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -171,6 +209,8 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
                   image: _previews[index],
                   crop: _crops[index],
                   onChanged: (crop) => setState(() {
+                    // The first is the editor's default, not the user's.
+                    if (_crops[index] != null) _isEdited[index] = true;
                     _crops[index] = crop;
                     if (!crop.isWhole) _lastPart[index] = crop;
                   }),
@@ -184,11 +224,12 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: CropModeSwitch(
               isWhole: crop.isWhole,
-              onChanged: (isWhole) => setState(
-                () => _crops[_page] = isWhole
+              onChanged: (isWhole) => setState(() {
+                _isEdited[_page] = true;
+                _crops[_page] = isWhole
                     ? const FrameCrop.whole()
-                    : _lastPart[_page],
-              ),
+                    : _lastPart[_page];
+              }),
             ),
           ),
         Padding(

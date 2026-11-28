@@ -55,4 +55,33 @@ void main() {
     const crop = FrameCrop(Rect.fromLTRB(-0.3, 0, 1.3, 1));
     expect(FrameCrop.parse(crop.marker), crop);
   });
+
+  test('without faces the part is the default', () {
+    expect(
+      FrameCrop.aroundFaces(4000, 3000, const []),
+      FrameCrop.initial(4000, 3000),
+    );
+  });
+
+  test('the part moves to a face at the side', () {
+    // Landscape 4:3: the part is the full width, 10/16 * 4/3 of the height.
+    const face = Rect.fromLTRB(0.45, 0.75, 0.55, 0.85);
+    final crop = FrameCrop.aroundFaces(4000, 3000, const [face]);
+    expect(crop.rect.left, closeTo(0, 1e-9));
+    expect(crop.rect.right, closeTo(1, 1e-9));
+    expect(crop.rect.bottom, closeTo(1, 1e-9));
+    expect(crop.rect.contains(face.center), isTrue);
+  });
+
+  test('faces too far apart zoom out past the photo', () {
+    // Portrait 3:4: the default part keeps only 3/4 * 10/16 of the height.
+    final crop = FrameCrop.aroundFaces(3000, 4000, const [
+      Rect.fromLTRB(0.4, 0.05, 0.6, 0.15),
+      Rect.fromLTRB(0.4, 0.85, 0.6, 0.95),
+    ]);
+    expect(crop.rect.top, lessThan(0.05));
+    expect(crop.rect.bottom, greaterThan(0.95));
+    expect(crop.rect.left, lessThan(0));
+    expect(crop.rect.width / crop.rect.height * 3 / 4, closeTo(1.6, 1e-9));
+  });
 }
