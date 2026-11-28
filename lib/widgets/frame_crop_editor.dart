@@ -4,8 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../models/frame_crop.dart';
 
-/// Shows [image] as the frame will: a 16:10 window the photo is moved and
-/// zoomed in, or the whole photo on a blurred copy of itself.
+/// Shows [image] as the frame will, inside a drawn frame: a 16:10 window
+/// the photo is moved and zoomed in, or the whole photo on a blurred copy of
+/// itself.
 class FrameCropEditor extends StatefulWidget {
   const FrameCropEditor({
     super.key,
@@ -94,29 +95,46 @@ class _FrameCropEditorState extends State<FrameCropEditor> {
         }
       });
     }
-    return AspectRatio(
-      aspectRatio: frameAspect,
-      child: ClipRect(
-        child: ColoredBox(
-          color: Colors.black,
-          child: _hasFailed
-              ? const Center(
-                  child: Icon(
-                    Icons.broken_image,
-                    color: Colors.white54,
-                    size: 48,
-                  ),
-                )
-              : imageSize == null || crop == null
-              ? const Center(child: CircularProgressIndicator())
-              : LayoutBuilder(
-                  builder: (context, constraints) {
-                    final window = constraints.biggest;
-                    return crop.isWhole
-                        ? _whole()
-                        : _movable(window, imageSize, crop);
-                  },
-                ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: const Color(0xFF1C1C1E),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFF48484A)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x55000000),
+            blurRadius: 14,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: AspectRatio(
+          aspectRatio: frameAspect,
+          child: ClipRect(
+            child: ColoredBox(
+              color: Colors.black,
+              child: _hasFailed
+                  ? const Center(
+                      child: Icon(
+                        Icons.broken_image,
+                        color: Colors.white54,
+                        size: 48,
+                      ),
+                    )
+                  : imageSize == null || crop == null
+                  ? const Center(child: CircularProgressIndicator())
+                  : LayoutBuilder(
+                      builder: (context, constraints) {
+                        final window = constraints.biggest;
+                        return crop.isWhole
+                            ? _whole()
+                            : _movable(window, imageSize, crop);
+                      },
+                    ),
+            ),
+          ),
         ),
       ),
     );
