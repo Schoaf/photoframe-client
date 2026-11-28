@@ -152,6 +152,36 @@ abstract class AppLocalizations {
   /// **'Album für den Rahmen'**
   String get frameAlbum;
 
+  /// No description provided for @biometricLock.
+  ///
+  /// In de, this message translates to:
+  /// **'Mit Face ID / Fingerabdruck sperren'**
+  String get biometricLock;
+
+  /// No description provided for @biometricLockHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Beim Öffnen der App muss man sich ausweisen.'**
+  String get biometricLockHint;
+
+  /// No description provided for @unlockReason.
+  ///
+  /// In de, this message translates to:
+  /// **'Entsperre PhotoFrame Client'**
+  String get unlockReason;
+
+  /// No description provided for @appLocked.
+  ///
+  /// In de, this message translates to:
+  /// **'App gesperrt'**
+  String get appLocked;
+
+  /// No description provided for @unlock.
+  ///
+  /// In de, this message translates to:
+  /// **'Entsperren'**
+  String get unlock;
+
   /// No description provided for @diagnosticLogTitle.
   ///
   /// In de, this message translates to:

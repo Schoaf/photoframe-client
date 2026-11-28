@@ -43,6 +43,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get frameAlbum => 'Album for the frame';
 
   @override
+  String get biometricLock => 'Lock with Face ID / fingerprint';
+
+  @override
+  String get biometricLockHint => 'Opening the app asks who you are.';
+
+  @override
+  String get unlockReason => 'Unlock PhotoFrame Client';
+
+  @override
+  String get appLocked => 'App locked';
+
+  @override
+  String get unlock => 'Unlock';
+
+  @override
   String get diagnosticLogTitle => 'Diagnostic log';
 
   @override

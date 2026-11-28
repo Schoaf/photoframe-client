@@ -43,6 +43,22 @@ class AppLocalizationsDe extends AppLocalizations {
   String get frameAlbum => 'Album für den Rahmen';
 
   @override
+  String get biometricLock => 'Mit Face ID / Fingerabdruck sperren';
+
+  @override
+  String get biometricLockHint =>
+      'Beim Öffnen der App muss man sich ausweisen.';
+
+  @override
+  String get unlockReason => 'Entsperre PhotoFrame Client';
+
+  @override
+  String get appLocked => 'App gesperrt';
+
+  @override
+  String get unlock => 'Entsperren';
+
+  @override
   String get diagnosticLogTitle => 'Diagnose-Protokoll';
 
   @override

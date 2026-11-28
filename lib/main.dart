@@ -6,7 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'l10n/app_localizations.dart';
 import 'screens/album_screen.dart';
+import 'screens/lock_screen.dart';
 import 'screens/login_screen.dart';
+import 'services/biometric_lock.dart';
 import 'services/certificate_trust.dart';
 import 'services/diagnostic_log.dart';
 import 'state/account.dart';
@@ -18,9 +20,15 @@ Future<void> main() async {
   DiagnosticLog.instance.info('App started');
   final trust = await CertificateTrust.load();
   HttpOverrides.global = trust;
+  final isLocked = await BiometricLock().isEnabled();
   runApp(
     ProviderScope(
-      overrides: [certificateTrustProvider.overrideWithValue(trust)],
+      overrides: [
+        certificateTrustProvider.overrideWithValue(trust),
+        isLockedProvider.overrideWith(
+          () => IsLockedNotifier(initial: isLocked),
+        ),
+      ],
       child: const PhotoFrameClientApp(),
     ),
   );
@@ -51,6 +59,7 @@ class PhotoFrameClientApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final account = ref.watch(accountProvider);
+    final isLocked = ref.watch(isLockedProvider);
     return MaterialApp(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true),
@@ -68,6 +77,7 @@ class PhotoFrameClientApp extends ConsumerWidget {
       supportedLocales: AppLocalizations.supportedLocales,
       home: switch (account) {
         AsyncData(value: null) || AsyncError() => const LoginScreen(),
+        AsyncData() when isLocked => const LockScreen(),
         AsyncData() => const AlbumScreen(),
         _ => const Scaffold(body: Center(child: CircularProgressIndicator())),
       },

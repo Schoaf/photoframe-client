@@ -28,6 +28,8 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Damit die App mit Face ID entsperrt werden kann.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Damit du Fotos für den Fotorahmen auswählen kannst.</string>
 	<key>UIApplicationSceneManifest</key>

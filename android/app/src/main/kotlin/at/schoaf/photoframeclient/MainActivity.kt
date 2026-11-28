@@ -1,5 +1,6 @@
 package at.schoaf.photoframeclient
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// FlutterFragmentActivity: local_auth's BiometricPrompt needs a FragmentActivity.
+class MainActivity : FlutterFragmentActivity()

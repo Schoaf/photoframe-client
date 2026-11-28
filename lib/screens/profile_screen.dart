@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
+import '../services/biometric_lock.dart';
 import '../state/account.dart';
 import '../widgets/diagnostic_log_settings.dart';
 import '../widgets/profile_avatar.dart';
 import 'album_picker_screen.dart';
 
-/// Who is signed in where, the album, the log and signing out.
+/// Who is signed in where, the album, the lock, the log and signing out.
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
 
@@ -16,6 +17,35 @@ class ProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
+  bool _isLockSupported = false;
+  bool _isLockEnabled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final lock = ref.read(biometricLockProvider);
+    Future.wait([lock.isDeviceSupported(), lock.isEnabled()]).then((values) {
+      if (!mounted) return;
+      setState(() {
+        _isLockSupported = values[0];
+        _isLockEnabled = values[1];
+      });
+    });
+  }
+
+  Future<void> _setLock(bool isEnabled) async {
+    final lock = ref.read(biometricLockProvider);
+    // Only who can unlock may turn it on - else it would lock them out.
+    if (isEnabled &&
+        !await lock.authenticate(
+          reason: AppLocalizations.of(context).unlockReason,
+        )) {
+      return;
+    }
+    await lock.setEnabled(isEnabled);
+    if (mounted) setState(() => _isLockEnabled = isEnabled);
+  }
+
   Future<void> _logout() async {
     await ref.read(accountProvider.notifier).logout();
     if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
@@ -57,6 +87,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ),
             ),
+            if (_isLockSupported)
+              SwitchListTile(
+                secondary: const Icon(Icons.fingerprint),
+                title: Text(l10n.biometricLock),
+                subtitle: Text(l10n.biometricLockHint),
+                value: _isLockEnabled,
+                onChanged: _setLock,
+              ),
             const Divider(),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
