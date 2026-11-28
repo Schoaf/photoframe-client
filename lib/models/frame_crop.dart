@@ -1,0 +1,89 @@
+import 'dart:math' as math;
+import 'dart:ui';
+
+/// The frame's panel: 1920 x 1200.
+const frameAspect = 16 / 10;
+
+/// How the frame shows a photo: a 16:10 part of it ([rect], fractions of
+/// the photo as shown, i.e. upright) or the whole photo ([isWhole]).
+/// Kept in the photo's description on the NAS, so PhotoFrame reads it
+/// without anything else on the NAS.
+class FrameCrop {
+  const FrameCrop(this.rect) : isWhole = false;
+
+  const FrameCrop.whole()
+    : rect = const Rect.fromLTRB(0, 0, 1, 1),
+      isWhole = true;
+
+  /// The largest 16:10 part of a [width] x [height] photo. Upright photos
+  /// keep more of the top, where the faces usually are.
+  factory FrameCrop.initial(double width, double height) {
+    final aspect = width / height;
+    if (aspect >= frameAspect) {
+      final share = frameAspect / aspect;
+      final left = (1 - share) / 2;
+      return FrameCrop(Rect.fromLTRB(left, 0, left + share, 1));
+    }
+    final share = aspect / frameAspect;
+    final top = ((1 - share) * 0.35).clamp(0.0, 1 - share);
+    return FrameCrop(Rect.fromLTRB(0, top, 1, top + share));
+  }
+
+  final Rect rect;
+  final bool isWhole;
+
+  static final _marker = RegExp(
+    r'\[rahmen(?: ganz| ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+))\]',
+  );
+
+  /// The crop in [description], or null when it has none.
+  static FrameCrop? parse(String? description) {
+    final match = _marker.firstMatch(description ?? '');
+    if (match == null) return null;
+    if (match.group(1) == null) return const FrameCrop.whole();
+    final values = [
+      for (var i = 1; i <= 4; i++) double.tryParse(match.group(i)!),
+    ];
+    if (values.contains(null)) return null;
+    final [left!, top!, right!, bottom!] = values;
+    if (left < 0 || top < 0 || right > 1 || bottom > 1) return null;
+    if (left >= right || top >= bottom) return null;
+    return FrameCrop(Rect.fromLTRB(left, top, right, bottom));
+  }
+
+  /// [description] with this crop in place of an old one; what else it
+  /// says stays.
+  String writeInto(String? description) {
+    final rest = (description ?? '').replaceAll(_marker, '').trim();
+    return rest.isEmpty ? marker : '$rest\n$marker';
+  }
+
+  String get marker {
+    if (isWhole) return '[rahmen ganz]';
+    String f(double value) => value.toStringAsFixed(4);
+    return '[rahmen ${f(rect.left)} ${f(rect.top)} ${f(rect.right)} ${f(rect.bottom)}]';
+  }
+
+  /// Share of the photo's pixels the frame shows - for a hint when a
+  /// small part of a small photo gets blurry.
+  double get area => rect.width * rect.height;
+
+  @override
+  bool operator ==(Object other) =>
+      other is FrameCrop && other.isWhole == isWhole && _isClose(other.rect);
+
+  bool _isClose(Rect other) =>
+      [
+        rect.left - other.left,
+        rect.top - other.top,
+        rect.right - other.right,
+        rect.bottom - other.bottom,
+      ].map((d) => d.abs()).reduce(math.max) <
+      0.0001;
+
+  @override
+  int get hashCode => Object.hash(isWhole, marker);
+
+  @override
+  String toString() => marker;
+}
