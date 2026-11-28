@@ -10,6 +10,7 @@ import '../models/photos.dart';
 import '../services/certificate_trust.dart';
 import '../services/synology_photos_client.dart';
 import '../state/account.dart';
+import '../widgets/diagnostic_log_settings.dart';
 
 /// The album the frame shows is usually called this - preselected.
 const _frameAlbumName = 'FotoFrame';
@@ -220,6 +221,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 )
               : Text(l10n.login),
         ),
+        const SizedBox(height: 24),
+        // A failing login is when the log is needed most.
+        DiagnosticLogSettings(serverUrl: _serverUrl),
       ],
     ),
   );

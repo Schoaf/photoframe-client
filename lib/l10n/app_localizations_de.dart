@@ -10,6 +10,19 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get diagnosticLogTitle => 'Diagnose-Protokoll';
+
+  @override
+  String get diagnosticLogSubtitle =>
+      'Zeichnet Fehler und Verbindungen auf, damit sich ein Problem finden lässt – ohne Fotos, Passwörter oder Sitzungsdaten. Beim Ausschalten wird es gelöscht.';
+
+  @override
+  String get diagnosticLogSendButton => 'Diagnose senden';
+
+  @override
+  String get diagnosticLogEmpty => 'Noch nichts aufgezeichnet.';
+
+  @override
   String get appTitle => 'PhotoFrame Client';
 
   @override

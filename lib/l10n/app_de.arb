@@ -1,4 +1,8 @@
 {
+  "diagnosticLogTitle": "Diagnose-Protokoll",
+  "diagnosticLogSubtitle": "Zeichnet Fehler und Verbindungen auf, damit sich ein Problem finden lässt – ohne Fotos, Passwörter oder Sitzungsdaten. Beim Ausschalten wird es gelöscht.",
+  "diagnosticLogSendButton": "Diagnose senden",
+  "diagnosticLogEmpty": "Noch nichts aufgezeichnet.",
   "@@locale": "de",
   "appTitle": "PhotoFrame Client",
   "loginTitle": "Bei Synology Photos anmelden",

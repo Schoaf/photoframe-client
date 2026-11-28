@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 
 import '../models/photos.dart';
+import 'diagnostic_log.dart';
 
 /// Synology error codes that mean "the session is gone, log in again".
 const _sessionErrorCodes = {106, 107, 119};
@@ -42,7 +43,41 @@ class SynologyPhotosClient {
     required this.password,
     Dio? dio,
   }) : baseUrl = baseUrl.trim().replaceAll(RegExp(r'/+$'), ''),
-       _dio = dio ?? Dio();
+       _dio = dio ?? Dio() {
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          options.extra[_startedKey] = DateTime.now();
+          handler.next(options);
+        },
+        onResponse: (response, handler) {
+          DiagnosticLog.instance.request(
+            response.requestOptions,
+            response: response,
+            duration: _durationOf(response.requestOptions),
+          );
+          handler.next(response);
+        },
+        onError: (error, handler) {
+          DiagnosticLog.instance.request(
+            error.requestOptions,
+            response: error.response,
+            error: error,
+            duration: _durationOf(error.requestOptions),
+          );
+          handler.next(error);
+        },
+      ),
+    );
+  }
+
+  static const _startedKey = 'started';
+
+  static Duration? _durationOf(RequestOptions options) =>
+      switch (options.extra[_startedKey]) {
+        final DateTime started => DateTime.now().difference(started),
+        _ => null,
+      };
 
   /// e.g. `https://nas.example.com:5001`
   final String baseUrl;
@@ -153,7 +188,7 @@ class SynologyPhotosClient {
             ? null
             : (sent, total) => onProgress(total <= 0 ? 0 : sent / total),
       );
-      final data = _unwrap(response.data);
+      final data = _unwrap(response.data, 'SYNO.Foto.Upload.Item upload');
       return data['id'] as int;
     }
 
@@ -251,16 +286,19 @@ class SynologyPhotosClient {
       _endpoint,
       queryParameters: {...params, if (isAuthenticated) '_sid': _sid},
     );
-    return _unwrap(response.data);
+    return _unwrap(response.data, '${params['api']} ${params['method']}');
   }
 
-  Map<String, dynamic> _unwrap(Object? data) {
+  /// [call] names the API and method for the diagnostic log.
+  Map<String, dynamic> _unwrap(Object? data, String call) {
     final body = data is String
         ? jsonDecode(data) as Map<String, dynamic>
         : data as Map<String, dynamic>;
     if (body['success'] != true) {
       final error = body['error'] as Map<String, dynamic>? ?? const {};
-      throw SynologyException(error['code'] as int? ?? -1);
+      final code = error['code'] as int? ?? -1;
+      DiagnosticLog.instance.info('$call: Synology error $code');
+      throw SynologyException(code);
     }
     // Calls that only do something answer without data (or `[]`).
     final result = body['data'];

@@ -10,6 +10,19 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get diagnosticLogTitle => 'Diagnostic log';
+
+  @override
+  String get diagnosticLogSubtitle =>
+      'Records errors and connections so a problem can be found – without photos, passwords or session data. Turning it off deletes it.';
+
+  @override
+  String get diagnosticLogSendButton => 'Send diagnostics';
+
+  @override
+  String get diagnosticLogEmpty => 'Nothing recorded yet.';
+
+  @override
   String get appTitle => 'PhotoFrame Client';
 
   @override

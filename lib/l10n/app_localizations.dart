@@ -98,6 +98,30 @@ abstract class AppLocalizations {
     Locale('en'),
   ];
 
+  /// No description provided for @diagnosticLogTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Diagnose-Protokoll'**
+  String get diagnosticLogTitle;
+
+  /// No description provided for @diagnosticLogSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Zeichnet Fehler und Verbindungen auf, damit sich ein Problem finden lässt – ohne Fotos, Passwörter oder Sitzungsdaten. Beim Ausschalten wird es gelöscht.'**
+  String get diagnosticLogSubtitle;
+
+  /// No description provided for @diagnosticLogSendButton.
+  ///
+  /// In de, this message translates to:
+  /// **'Diagnose senden'**
+  String get diagnosticLogSendButton;
+
+  /// No description provided for @diagnosticLogEmpty.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch nichts aufgezeichnet.'**
+  String get diagnosticLogEmpty;
+
   /// No description provided for @appTitle.
   ///
   /// In de, this message translates to:
