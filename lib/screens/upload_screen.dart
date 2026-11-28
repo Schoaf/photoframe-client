@@ -6,17 +6,17 @@ import 'package:image_picker/image_picker.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/frame_crop.dart';
-import '../services/diagnostic_log.dart';
 import '../services/error_text.dart';
 import '../services/image_size.dart';
 import '../state/account.dart';
+import '../state/upload_queue.dart';
 import '../widgets/crop_mode_switch.dart';
 import '../widgets/frame_crop_editor.dart';
+import '../widgets/queued_photo_tile.dart';
 
-enum _Status { waiting, uploading, done, failed }
-
-/// Picked photos, one page each to set its crop, then all uploaded into
-/// the album.
+/// Picked photos, one page each to set its crop, then all put into the
+/// upload queue and uploaded into the album. What fails stays in the queue
+/// (see the profile) for another try later.
 class UploadScreen extends ConsumerStatefulWidget {
   const UploadScreen({super.key, required this.files});
 
@@ -32,14 +32,9 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
     for (final file in widget.files) previewOf(FileImage(File(file.path))),
   ];
   late final _crops = List<FrameCrop?>.filled(widget.files.length, null);
-  late final _status = List.filled(widget.files.length, _Status.waiting);
-  late final _progress = List.filled(widget.files.length, 0.0);
 
-  /// Why a photo failed: the step and the error, shown on a tap.
-  late final _errors = List<(String, Object)?>.filled(
-    widget.files.length,
-    null,
-  );
+  /// The photos' ids in the upload queue, once they are in it.
+  List<String>? _queueIds;
 
   /// The last section per photo, so switching to "whole" and back keeps it.
   late final _lastPart = List<FrameCrop?>.filled(widget.files.length, null);
@@ -52,46 +47,35 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
     super.dispose();
   }
 
-  bool get _isRunning => _status.contains(_Status.uploading);
+  /// The queue entries of the photos - null for one that is done.
+  List<QueuedPhoto?> _queued(List<QueuedPhoto> queue) => [
+    for (final id in _queueIds ?? const <String>[])
+      queue.where((photo) => photo.id == id).firstOrNull,
+  ];
+
+  /// Before the upload only after asking; while it runs not at all.
+  bool get _canLeave =>
+      _hasStarted &&
+      _queueIds != null &&
+      !_queued(ref.read(uploadQueueProvider).value ?? const [])
+          .any((photo) => photo?.isUploading ?? false);
 
   Future<void> _upload() async {
-    final client = ref.read(clientProvider);
     final account = ref.read(accountProvider).value;
-    if (client == null || account == null) return;
+    if (account == null) return;
+    final texts = uploadTexts(AppLocalizations.of(context));
+    final queue = ref.read(uploadQueueProvider.notifier);
     setState(() => _hasStarted = true);
-    final l10n = AppLocalizations.of(context);
-    for (var i = 0; i < widget.files.length; i++) {
-      if (_status[i] == _Status.done) continue;
-      setState(() {
-        _status[i] = _Status.uploading;
-        _progress[i] = 0;
-        _errors[i] = null;
-      });
-      var step = l10n.stepUpload;
-      try {
-        final file = widget.files[i];
-        final crop = _crops[i] ?? await _initialCrop(i);
-        final id = await client.upload(
-          await file.readAsBytes(),
-          file.name,
-          onProgress: (share) {
-            if (mounted) setState(() => _progress[i] = share);
-          },
-        );
-        step = l10n.stepAddToAlbum;
-        await client.addToAlbum(account.album, [id]);
-        step = l10n.stepSaveCrop;
-        await client.setDescription(id, crop.writeInto(null));
-        _status[i] = _Status.done;
-      } catch (error, stackTrace) {
-        // Anything - a photo must never stay "uploading".
-        DiagnosticLog.instance.error('upload: $step', error, stackTrace);
-        _status[i] = _Status.failed;
-        _errors[i] = (step, error);
-      }
-      if (mounted) setState(() {});
+    var ids = _queueIds;
+    if (ids == null) {
+      final files = [
+        for (final (index, file) in widget.files.indexed)
+          (file, _crops[index] ?? await _initialCrop(index)),
+      ];
+      ids = await queue.add(files, account.album);
+      if (mounted) setState(() => _queueIds = ids);
     }
-    ref.invalidate(albumPhotosProvider);
+    await queue.upload(texts, ids: ids);
   }
 
   /// For a photo never looked at: the default section.
@@ -127,9 +111,9 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
     final l10n = AppLocalizations.of(context);
     final count = widget.files.length;
     return PopScope(
-      canPop: _hasStarted && !_isRunning,
+      canPop: _canLeave,
       onPopInvokedWithResult: (didPop, _) async {
-        if (didPop || _isRunning) return;
+        if (didPop || _hasStarted) return;
         if (await _confirmDiscard() && context.mounted) {
           Navigator.of(context).pop();
         }
@@ -229,64 +213,28 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
     );
   }
 
-  void _showError(int index) {
-    final l10n = AppLocalizations.of(context);
-    final (step, error) = _errors[index]!;
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.uploadErrorTitle(step)),
-        content: SelectableText(errorText(l10n, error)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.done),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _progressList(AppLocalizations l10n) {
-    final done = _status.where((status) => status == _Status.done).length;
-    final failed = _status.where((status) => status == _Status.failed).length;
+    final queued = _queued(ref.watch(uploadQueueProvider).value ?? const []);
+    if (_queueIds == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    final done = queued.where((photo) => photo == null).length;
+    final failed = queued.where((photo) => photo?.hasFailed ?? false).length;
+    final isRunning = queued.any((photo) => photo?.isUploading ?? false);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
           child: ListView.builder(
             itemCount: widget.files.length,
-            itemBuilder: (context, index) => ListTile(
-              leading: ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: Image(
-                  image: previewOf(_previews[index], edge: 160),
-                  width: 56,
-                  height: 56,
-                  fit: BoxFit.cover,
-                ),
-              ),
-              title: Text(widget.files[index].name),
-              onTap: _errors[index] == null ? null : () => _showError(index),
-              subtitle: _status[index] == _Status.uploading
-                  ? LinearProgressIndicator(value: _progress[index])
-                  : null,
-              trailing: switch (_status[index]) {
-                _Status.waiting => const Icon(Icons.schedule),
-                _Status.uploading => null,
-                _Status.done => const Icon(
-                  Icons.check_circle,
-                  color: Colors.green,
-                ),
-                _Status.failed => Icon(
-                  Icons.error,
-                  color: Theme.of(context).colorScheme.error,
-                ),
-              },
+            itemBuilder: (context, index) => QueuedPhotoTile(
+              path: widget.files[index].path,
+              name: widget.files[index].name,
+              photo: queued[index],
             ),
           ),
         ),
-        if (!_isRunning)
+        if (!isRunning)
           Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -300,8 +248,10 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
                   ].join(' · '),
                   textAlign: TextAlign.center,
                 ),
-                if (failed > 0)
+                if (failed > 0) ...[
+                  Text(l10n.failedStayInQueue, textAlign: TextAlign.center),
                   OutlinedButton(onPressed: _upload, child: Text(l10n.retry)),
+                ],
                 FilledButton(
                   onPressed: () => Navigator.of(context).pop(),
                   child: Text(l10n.done),

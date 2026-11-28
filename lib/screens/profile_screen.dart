@@ -4,11 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/app_localizations.dart';
 import '../services/biometric_lock.dart';
 import '../state/account.dart';
+import '../state/upload_queue.dart';
 import '../widgets/diagnostic_log_settings.dart';
 import '../widgets/profile_avatar.dart';
 import 'album_picker_screen.dart';
+import 'queue_screen.dart';
 
-/// Who is signed in where, the album, the lock, the log and signing out.
+/// Who is signed in where, the album, the upload queue, the lock, the log
+/// and signing out.
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
 
@@ -55,6 +58,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final account = ref.watch(accountProvider).value;
+    final queueCount = ref.watch(uploadQueueProvider).value?.length ?? 0;
     if (account == null) return const Scaffold();
     return Scaffold(
       appBar: AppBar(title: Text(l10n.profile)),
@@ -85,6 +89,23 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 MaterialPageRoute<void>(
                   builder: (_) => const AlbumPickerScreen(),
                 ),
+              ),
+            ),
+            ListTile(
+              leading: Badge.count(
+                count: queueCount,
+                isLabelVisible: queueCount > 0,
+                child: const Icon(Icons.cloud_upload_outlined),
+              ),
+              title: Text(l10n.queueTitle),
+              subtitle: Text(
+                queueCount == 0
+                    ? l10n.queueEmpty
+                    : l10n.queueWaiting(queueCount),
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const QueueScreen()),
               ),
             ),
             if (_isLockSupported)

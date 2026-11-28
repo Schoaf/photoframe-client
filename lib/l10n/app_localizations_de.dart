@@ -40,6 +40,30 @@ class AppLocalizationsDe extends AppLocalizations {
   String get profile => 'Profil';
 
   @override
+  String get queueTitle => 'Warteschlange';
+
+  @override
+  String get queueEmpty => 'Alle Fotos sind hochgeladen.';
+
+  @override
+  String queueWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Fotos warten',
+      one: '1 Foto wartet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get removeFromQueue => 'Nicht hochladen';
+
+  @override
+  String get failedStayInQueue =>
+      'Was nicht ging, bleibt in der Warteschlange im Profil – zum späteren Nochmal-Versuchen.';
+
+  @override
   String get frameAlbum => 'Album für den Rahmen';
 
   @override

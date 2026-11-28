@@ -146,6 +146,36 @@ abstract class AppLocalizations {
   /// **'Profil'**
   String get profile;
 
+  /// No description provided for @queueTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Warteschlange'**
+  String get queueTitle;
+
+  /// No description provided for @queueEmpty.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle Fotos sind hochgeladen.'**
+  String get queueEmpty;
+
+  /// No description provided for @queueWaiting.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{1 Foto wartet} other{{count} Fotos warten}}'**
+  String queueWaiting(int count);
+
+  /// No description provided for @removeFromQueue.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht hochladen'**
+  String get removeFromQueue;
+
+  /// No description provided for @failedStayInQueue.
+  ///
+  /// In de, this message translates to:
+  /// **'Was nicht ging, bleibt in der Warteschlange im Profil – zum späteren Nochmal-Versuchen.'**
+  String get failedStayInQueue;
+
   /// No description provided for @frameAlbum.
   ///
   /// In de, this message translates to:

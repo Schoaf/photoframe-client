@@ -40,6 +40,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profile => 'Profile';
 
   @override
+  String get queueTitle => 'Upload queue';
+
+  @override
+  String get queueEmpty => 'All photos are uploaded.';
+
+  @override
+  String queueWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos waiting',
+      one: '1 photo waiting',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get removeFromQueue => 'Don\'t upload';
+
+  @override
+  String get failedStayInQueue =>
+      'What failed stays in the upload queue in your profile, to try again later.';
+
+  @override
   String get frameAlbum => 'Album for the frame';
 
   @override
