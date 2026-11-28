@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -18,43 +19,70 @@ class FaceFinder {
     ),
   );
 
+  /// Plenty for faces of 5 % - the full photo (48 megapixels and more) made
+  /// ML Kit run the app out of memory.
+  static const _edge = 1024;
+
   /// The default part of the photo at [path], around its faces if any;
   /// null when the photo can't be read.
   Future<FrameCrop?> cropFor(String path) async {
+    File? copy;
     try {
-      final upright = await _uprightSize(path);
-      final faces = await _detector.processImage(InputImage.fromFilePath(path));
+      // Upright already, as Flutter applies the EXIF rotation - and PNG
+      // carries none, so ML Kit sees it the same way.
+      final image = await _decode(
+        previewOf(FileImage(File(path)), edge: _edge),
+      );
+      final width = image.width.toDouble();
+      final height = image.height.toDouble();
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      copy = File(
+        '${Directory.systemTemp.path}/faces_${DateTime.now().microsecondsSinceEpoch}.png',
+      );
+      await copy.writeAsBytes(png!.buffer.asUint8List(), flush: true);
+      final faces = await _detector.processImage(
+        InputImage.fromFilePath(copy.path),
+      );
       DiagnosticLog.instance.info('Faces found: ${faces.length}');
-      return FrameCrop.aroundFaces(upright.width, upright.height, [
+      return FrameCrop.aroundFaces(width, height, [
         for (final face in faces)
           Rect.fromLTRB(
-            face.boundingBox.left / upright.width,
-            face.boundingBox.top / upright.height,
-            face.boundingBox.right / upright.width,
-            face.boundingBox.bottom / upright.height,
+            face.boundingBox.left / width,
+            face.boundingBox.top / height,
+            face.boundingBox.right / width,
+            face.boundingBox.bottom / height,
           ),
       ]);
     } catch (error, stackTrace) {
       DiagnosticLog.instance.error('face finder', error, stackTrace);
       return null;
+    } finally {
+      try {
+        await copy?.delete();
+      } on FileSystemException {
+        // Temporary anyway.
+      }
     }
   }
 
-  /// Full size as shown, i.e. after the EXIF rotation that ML Kit applies
-  /// too: the stored size, turned when a small decoded copy is turned.
-  Future<Size> _uprightSize(String path) async {
-    final buffer = await ui.ImmutableBuffer.fromFilePath(path);
-    final descriptor = await ui.ImageDescriptor.encoded(buffer);
-    final stored = Size(
-      descriptor.width.toDouble(),
-      descriptor.height.toDouble(),
+  Future<ui.Image> _decode(ImageProvider image) {
+    final completer = Completer<ui.Image>();
+    final stream = image.resolve(ImageConfiguration.empty);
+    late final ImageStreamListener listener;
+    listener = ImageStreamListener(
+      (info, _) {
+        if (!completer.isCompleted) completer.complete(info.image.clone());
+        info.dispose();
+        stream.removeListener(listener);
+      },
+      onError: (error, stackTrace) {
+        if (!completer.isCompleted) completer.completeError(error, stackTrace);
+        stream.removeListener(listener);
+      },
     );
-    descriptor.dispose();
-    buffer.dispose();
-    final shown = await imageSize(previewOf(FileImage(File(path)), edge: 64));
-    final isTurned =
-        (stored.width > stored.height) != (shown.width > shown.height);
-    return isTurned ? stored.flipped : stored;
+    stream.addListener(listener);
+    return completer.future;
   }
 
   Future<void> close() => _detector.close();
