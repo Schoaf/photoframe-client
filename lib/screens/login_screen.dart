@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
@@ -91,6 +92,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (await _askToTrust(host, certificate)) return _login();
       return;
     }
+    TextInput.finishAutofillContext(shouldSave: albums != null);
     setState(() {
       _isBusy = false;
       _error = error;
@@ -169,54 +171,57 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
-  Widget _form(AppLocalizations l10n) => ListView(
-    padding: const EdgeInsets.all(24),
-    children: [
-      Text(l10n.loginHint),
-      const SizedBox(height: 24),
-      TextField(
-        controller: _server,
-        decoration: InputDecoration(
-          labelText: l10n.serverUrl,
-          hintText: l10n.serverUrlHint,
-        ),
-        keyboardType: TextInputType.url,
-        autocorrect: false,
-        textInputAction: TextInputAction.next,
-      ),
-      TextField(
-        controller: _user,
-        decoration: InputDecoration(labelText: l10n.user),
-        autocorrect: false,
-        autofillHints: const [AutofillHints.username],
-        textInputAction: TextInputAction.next,
-      ),
-      TextField(
-        controller: _password,
-        decoration: InputDecoration(labelText: l10n.password),
-        obscureText: true,
-        autofillHints: const [AutofillHints.password],
-        onSubmitted: (_) => _isBusy ? null : _login(),
-      ),
-      const SizedBox(height: 24),
-      if (_error case final error?)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: Text(
-            error,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+  Widget _form(AppLocalizations l10n) => AutofillGroup(
+    child: ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        Text(l10n.loginHint),
+        const SizedBox(height: 24),
+        TextField(
+          controller: _server,
+          decoration: InputDecoration(
+            labelText: l10n.serverUrl,
+            hintText: l10n.serverUrlHint,
           ),
+          keyboardType: TextInputType.url,
+          autocorrect: false,
+          autofillHints: const [AutofillHints.url],
+          textInputAction: TextInputAction.next,
         ),
-      FilledButton(
-        onPressed: _isBusy ? null : _login,
-        child: _isBusy
-            ? const SizedBox.square(
-                dimension: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : Text(l10n.login),
-      ),
-    ],
+        TextField(
+          controller: _user,
+          decoration: InputDecoration(labelText: l10n.user),
+          autocorrect: false,
+          autofillHints: const [AutofillHints.username],
+          textInputAction: TextInputAction.next,
+        ),
+        TextField(
+          controller: _password,
+          decoration: InputDecoration(labelText: l10n.password),
+          obscureText: true,
+          autofillHints: const [AutofillHints.password],
+          onSubmitted: (_) => _isBusy ? null : _login(),
+        ),
+        const SizedBox(height: 24),
+        if (_error case final error?)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Text(
+              error,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+        FilledButton(
+          onPressed: _isBusy ? null : _login,
+          child: _isBusy
+              ? const SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(l10n.login),
+        ),
+      ],
+    ),
   );
 
   Widget _albumList(AppLocalizations l10n, List<PhotoAlbum> albums) {
