@@ -1,1 +1,10 @@
 #include "Generated.xcconfig"
+
+// Release is always the App Store build, signed manually with the Apple
+// Distribution certificate and profile - CI runners have no Xcode account
+// session for automatic signing (.github/workflows/deploy-ios.yml). Debug
+// keeps automatic signing for `flutter run`.
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = Apple Distribution
+DEVELOPMENT_TEAM = YU5BS285KA
+PROVISIONING_PROFILE_SPECIFIER = photoframe-client CI App Store
