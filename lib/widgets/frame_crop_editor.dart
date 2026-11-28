@@ -140,13 +140,15 @@ class _FrameCropEditorState extends State<FrameCropEditor> {
     );
   }
 
+  Widget _blurred() => ImageFiltered(
+    imageFilter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+    child: Image(image: widget.image, fit: BoxFit.cover),
+  );
+
   Widget _whole() => Stack(
     fit: StackFit.expand,
     children: [
-      ImageFiltered(
-        imageFilter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-        child: Image(image: widget.image, fit: BoxFit.cover),
-      ),
+      _blurred(),
       const ColoredBox(color: Color(0x33000000)),
       Image(image: widget.image, fit: BoxFit.contain),
     ],
@@ -159,23 +161,41 @@ class _FrameCropEditorState extends State<FrameCropEditor> {
       _shownCrop = crop;
       _transform.value = transformFor(crop, cover, window);
     }
-    return InteractiveViewer(
-      transformationController: _transform,
-      constrained: false,
-      minScale: 1,
-      maxScale: 8,
-      onInteractionEnd: (_) {
-        final changed = cropFor(_transform.value, cover, window);
-        _shownCrop = changed;
-        widget.onChanged(changed);
-      },
-      child: SizedBox.fromSize(
-        size: cover,
-        child: Image(image: widget.image, fit: BoxFit.fill),
-      ),
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // Seen where the photo is zoomed out smaller than the window - as
+        // the frame shows it.
+        _blurred(),
+        const ColoredBox(color: Color(0x33000000)),
+        InteractiveViewer(
+          transformationController: _transform,
+          constrained: false,
+          minScale: minScaleFor(cover, window),
+          maxScale: maxScale,
+          // Free here, kept in place by [clampTransform] on every move.
+          boundaryMargin: const EdgeInsets.all(double.infinity),
+          onInteractionUpdate: (_) => _transform.value = clampTransform(
+            _transform.value,
+            cover,
+            window,
+          ),
+          onInteractionEnd: (_) {
+            final changed = cropFor(_transform.value, cover, window);
+            _shownCrop = changed;
+            widget.onChanged(changed);
+          },
+          child: SizedBox.fromSize(
+            size: cover,
+            child: Image(image: widget.image, fit: BoxFit.fill),
+          ),
+        ),
+      ],
     );
   }
 }
+
+const maxScale = 8.0;
 
 /// The photo scaled so it just covers the [window].
 Size coverSize(Size image, Size window) {
@@ -186,27 +206,57 @@ Size coverSize(Size image, Size window) {
   return Size(image.width * scale, image.height * scale);
 }
 
+/// Zoomed out at most until the whole photo is in the [window].
+double minScaleFor(Size cover, Size window) => [
+  window.width / cover.width,
+  window.height / cover.height,
+].reduce((a, b) => a < b ? a : b);
+
+/// [transform] moved so the photo covers the [window] where it is larger
+/// than it, and sits in the middle where it is smaller.
+Matrix4 clampTransform(Matrix4 transform, Size cover, Size window) {
+  final scale = transform.storage[0];
+  double clamp(double offset, double photo, double window) => photo >= window
+      ? offset.clamp(window - photo, 0.0)
+      : (window - photo) / 2;
+  final dx = clamp(transform.storage[12], cover.width * scale, window.width);
+  final dy = clamp(transform.storage[13], cover.height * scale, window.height);
+  if (dx == transform.storage[12] && dy == transform.storage[13]) {
+    return transform;
+  }
+  return transform.clone()
+    ..storage[12] = dx
+    ..storage[13] = dy;
+}
+
 /// The transform that shows [crop] of a photo laid out at [cover] size in
 /// the [window].
 Matrix4 transformFor(FrameCrop crop, Size cover, Size window) {
   final rect = crop.rect;
-  final scale = (window.width / (rect.width * cover.width)).clamp(1.0, 8.0);
-  return Matrix4.translationValues(
-    -rect.left * cover.width * scale,
-    -rect.top * cover.height * scale,
-    0,
-  )..multiply(Matrix4.diagonal3Values(scale, scale, 1));
+  final scale = (window.width / (rect.width * cover.width)).clamp(
+    minScaleFor(cover, window),
+    maxScale,
+  );
+  return clampTransform(
+    Matrix4.translationValues(
+      -rect.left * cover.width * scale,
+      -rect.top * cover.height * scale,
+      0,
+      // z too, as InteractiveViewer scales it - it reads the largest.
+    )..multiply(Matrix4.diagonal3Values(scale, scale, scale)),
+    cover,
+    window,
+  );
 }
 
-/// The part of the photo the [window] shows under [transform].
+/// The part of the photo the [window] shows under [transform] - past 0 or
+/// 1 where the window shows more than the photo.
 FrameCrop cropFor(Matrix4 transform, Size cover, Size window) {
-  final scale = transform.getMaxScaleOnAxis();
+  final scale = transform.storage[0];
   final dx = transform.storage[12];
   final dy = transform.storage[13];
-  double x(double windowX) =>
-      ((windowX - dx) / scale / cover.width).clamp(0.0, 1.0);
-  double y(double windowY) =>
-      ((windowY - dy) / scale / cover.height).clamp(0.0, 1.0);
+  double x(double windowX) => (windowX - dx) / scale / cover.width;
+  double y(double windowY) => (windowY - dy) / scale / cover.height;
   return FrameCrop(
     Rect.fromLTRB(x(0), y(0), x(window.width), y(window.height)),
   );
