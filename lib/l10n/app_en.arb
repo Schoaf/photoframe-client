@@ -1,4 +1,11 @@
 {
+  "stepUpload": "Upload",
+  "stepAddToAlbum": "Add to the album",
+  "stepSaveCrop": "Save the section",
+  "uploadErrorTitle": "Failed at: {step}",
+  "errorNotAllowed": "The Synology doesn't allow this user to do that (error 105).",
+  "errorInvalidParameter": "The Synology didn't understand the request (error 120).",
+  "errorNetwork": "Connection error: {details}",
   "diagnosticLogTitle": "Diagnostic log",
   "diagnosticLogSubtitle": "Records errors and connections so a problem can be found – without photos, passwords or session data. Turning it off deletes it.",
   "diagnosticLogSendButton": "Send diagnostics",

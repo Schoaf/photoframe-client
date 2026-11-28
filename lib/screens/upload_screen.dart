@@ -6,6 +6,8 @@ import 'package:image_picker/image_picker.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/frame_crop.dart';
+import '../services/diagnostic_log.dart';
+import '../services/error_text.dart';
 import '../services/image_size.dart';
 import '../state/account.dart';
 import '../widgets/crop_mode_switch.dart';
@@ -33,6 +35,12 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
   late final _status = List.filled(widget.files.length, _Status.waiting);
   late final _progress = List.filled(widget.files.length, 0.0);
 
+  /// Why a photo failed: the step and the error, shown on a tap.
+  late final _errors = List<(String, Object)?>.filled(
+    widget.files.length,
+    null,
+  );
+
   /// The last section per photo, so switching to "whole" and back keeps it.
   late final _lastPart = List<FrameCrop?>.filled(widget.files.length, null);
   int _page = 0;
@@ -51,12 +59,15 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
     final account = ref.read(accountProvider).value;
     if (client == null || account == null) return;
     setState(() => _hasStarted = true);
+    final l10n = AppLocalizations.of(context);
     for (var i = 0; i < widget.files.length; i++) {
       if (_status[i] == _Status.done) continue;
       setState(() {
         _status[i] = _Status.uploading;
         _progress[i] = 0;
+        _errors[i] = null;
       });
+      var step = l10n.stepUpload;
       try {
         final file = widget.files[i];
         final crop = _crops[i] ?? await _initialCrop(i);
@@ -67,11 +78,16 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
             if (mounted) setState(() => _progress[i] = share);
           },
         );
+        step = l10n.stepAddToAlbum;
         await client.addToAlbum(account.album, [id]);
+        step = l10n.stepSaveCrop;
         await client.setDescription(id, crop.writeInto(null));
         _status[i] = _Status.done;
-      } on Exception {
+      } catch (error, stackTrace) {
+        // Anything - a photo must never stay "uploading".
+        DiagnosticLog.instance.error('upload: $step', error, stackTrace);
         _status[i] = _Status.failed;
+        _errors[i] = (step, error);
       }
       if (mounted) setState(() {});
     }
@@ -213,6 +229,24 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
     );
   }
 
+  void _showError(int index) {
+    final l10n = AppLocalizations.of(context);
+    final (step, error) = _errors[index]!;
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.uploadErrorTitle(step)),
+        content: SelectableText(errorText(l10n, error)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.done),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _progressList(AppLocalizations l10n) {
     final done = _status.where((status) => status == _Status.done).length;
     final failed = _status.where((status) => status == _Status.failed).length;
@@ -233,6 +267,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
                 ),
               ),
               title: Text(widget.files[index].name),
+              onTap: _errors[index] == null ? null : () => _showError(index),
               subtitle: _status[index] == _Status.uploading
                   ? LinearProgressIndicator(value: _progress[index])
                   : null,

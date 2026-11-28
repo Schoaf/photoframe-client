@@ -1,4 +1,13 @@
 {
+  "stepUpload": "Hochladen",
+  "stepAddToAlbum": "Ins Album legen",
+  "stepSaveCrop": "Ausschnitt speichern",
+  "uploadErrorTitle": "Fehler bei: {step}",
+  "@uploadErrorTitle": {"placeholders": {"step": {"type": "String"}}},
+  "errorNotAllowed": "Die Synology erlaubt das diesem Benutzer nicht (Fehler 105).",
+  "errorInvalidParameter": "Die Synology hat die Anfrage nicht verstanden (Fehler 120).",
+  "errorNetwork": "Verbindungsfehler: {details}",
+  "@errorNetwork": {"placeholders": {"details": {"type": "String"}}},
   "diagnosticLogTitle": "Diagnose-Protokoll",
   "diagnosticLogSubtitle": "Zeichnet Fehler und Verbindungen auf, damit sich ein Problem finden lässt – ohne Fotos, Passwörter oder Sitzungsdaten. Beim Ausschalten wird es gelöscht.",
   "diagnosticLogSendButton": "Diagnose senden",

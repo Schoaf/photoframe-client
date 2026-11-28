@@ -10,6 +10,33 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get stepUpload => 'Upload';
+
+  @override
+  String get stepAddToAlbum => 'Add to the album';
+
+  @override
+  String get stepSaveCrop => 'Save the section';
+
+  @override
+  String uploadErrorTitle(String step) {
+    return 'Failed at: $step';
+  }
+
+  @override
+  String get errorNotAllowed =>
+      'The Synology doesn\'t allow this user to do that (error 105).';
+
+  @override
+  String get errorInvalidParameter =>
+      'The Synology didn\'t understand the request (error 120).';
+
+  @override
+  String errorNetwork(String details) {
+    return 'Connection error: $details';
+  }
+
+  @override
   String get diagnosticLogTitle => 'Diagnostic log';
 
   @override

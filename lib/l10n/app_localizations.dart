@@ -98,6 +98,48 @@ abstract class AppLocalizations {
     Locale('en'),
   ];
 
+  /// No description provided for @stepUpload.
+  ///
+  /// In de, this message translates to:
+  /// **'Hochladen'**
+  String get stepUpload;
+
+  /// No description provided for @stepAddToAlbum.
+  ///
+  /// In de, this message translates to:
+  /// **'Ins Album legen'**
+  String get stepAddToAlbum;
+
+  /// No description provided for @stepSaveCrop.
+  ///
+  /// In de, this message translates to:
+  /// **'Ausschnitt speichern'**
+  String get stepSaveCrop;
+
+  /// No description provided for @uploadErrorTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Fehler bei: {step}'**
+  String uploadErrorTitle(String step);
+
+  /// No description provided for @errorNotAllowed.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Synology erlaubt das diesem Benutzer nicht (Fehler 105).'**
+  String get errorNotAllowed;
+
+  /// No description provided for @errorInvalidParameter.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Synology hat die Anfrage nicht verstanden (Fehler 120).'**
+  String get errorInvalidParameter;
+
+  /// No description provided for @errorNetwork.
+  ///
+  /// In de, this message translates to:
+  /// **'Verbindungsfehler: {details}'**
+  String errorNetwork(String details);
+
   /// No description provided for @diagnosticLogTitle.
   ///
   /// In de, this message translates to:

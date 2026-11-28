@@ -183,13 +183,22 @@ class SynologyPhotosClient {
       });
       final response = await _dio.post<dynamic>(
         _endpoint,
+        // Also in the URL, as the Photos web UI sends them.
+        queryParameters: {
+          'api': 'SYNO.Foto.Upload.Item',
+          'version': '1',
+          'method': 'upload',
+          '_sid': _sid,
+        },
         data: form,
         onSendProgress: onProgress == null
             ? null
             : (sent, total) => onProgress(total <= 0 ? 0 : sent / total),
       );
       final data = _unwrap(response.data, 'SYNO.Foto.Upload.Item upload');
-      return data['id'] as int;
+      final id = data['id'];
+      if (id is! int) throw SynologyException(-1);
+      return id;
     }
 
     try {

@@ -10,6 +10,33 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get stepUpload => 'Hochladen';
+
+  @override
+  String get stepAddToAlbum => 'Ins Album legen';
+
+  @override
+  String get stepSaveCrop => 'Ausschnitt speichern';
+
+  @override
+  String uploadErrorTitle(String step) {
+    return 'Fehler bei: $step';
+  }
+
+  @override
+  String get errorNotAllowed =>
+      'Die Synology erlaubt das diesem Benutzer nicht (Fehler 105).';
+
+  @override
+  String get errorInvalidParameter =>
+      'Die Synology hat die Anfrage nicht verstanden (Fehler 120).';
+
+  @override
+  String errorNetwork(String details) {
+    return 'Verbindungsfehler: $details';
+  }
+
+  @override
   String get diagnosticLogTitle => 'Diagnose-Protokoll';
 
   @override
