@@ -37,6 +37,12 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get profile => 'Profil';
+
+  @override
+  String get frameAlbum => 'Album für den Rahmen';
+
+  @override
   String get diagnosticLogTitle => 'Diagnose-Protokoll';
 
   @override
@@ -123,9 +129,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get logout => 'Abmelden';
-
-  @override
-  String get changeAlbum => 'Anderes Album';
 
   @override
   String get emptyAlbum => 'Noch keine Fotos im Album.';

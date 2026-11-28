@@ -65,6 +65,19 @@ class AccountNotifier extends AsyncNotifier<Account?> {
     state = AsyncData(account);
   }
 
+  Future<void> changeAlbum(PhotoAlbum album) async {
+    final account = state.value;
+    if (account == null) return;
+    await save(
+      Account(
+        serverUrl: account.serverUrl,
+        user: account.user,
+        password: account.password,
+        album: album,
+      ),
+    );
+  }
+
   /// Keeps server and user for the next login.
   Future<void> logout() async {
     await ref.read(clientProvider)?.logout();

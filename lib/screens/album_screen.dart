@@ -6,7 +6,9 @@ import 'package:image_picker/image_picker.dart';
 import '../l10n/app_localizations.dart';
 import '../models/photos.dart';
 import '../state/account.dart';
+import '../widgets/profile_avatar.dart';
 import 'edit_crop_screen.dart';
+import 'profile_screen.dart';
 import 'upload_screen.dart';
 
 /// The album's photos; a tap changes one's crop, the button adds new ones.
@@ -36,18 +38,12 @@ class AlbumScreen extends ConsumerWidget {
             icon: const Icon(Icons.refresh),
             onPressed: () => ref.invalidate(albumPhotosProvider),
           ),
-          PopupMenuButton<VoidCallback>(
-            onSelected: (action) => action(),
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: () => ref.read(accountProvider.notifier).logout(),
-                child: Text(l10n.changeAlbum),
-              ),
-              PopupMenuItem(
-                value: () => ref.read(accountProvider.notifier).logout(),
-                child: Text(l10n.logout),
-              ),
-            ],
+          IconButton(
+            tooltip: l10n.profile,
+            icon: ProfileAvatar(user: account?.user ?? ''),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
+            ),
           ),
         ],
       ),

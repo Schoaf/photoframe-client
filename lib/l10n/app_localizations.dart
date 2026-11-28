@@ -140,6 +140,18 @@ abstract class AppLocalizations {
   /// **'Verbindungsfehler: {details}'**
   String errorNetwork(String details);
 
+  /// No description provided for @profile.
+  ///
+  /// In de, this message translates to:
+  /// **'Profil'**
+  String get profile;
+
+  /// No description provided for @frameAlbum.
+  ///
+  /// In de, this message translates to:
+  /// **'Album für den Rahmen'**
+  String get frameAlbum;
+
   /// No description provided for @diagnosticLogTitle.
   ///
   /// In de, this message translates to:
@@ -283,12 +295,6 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Abmelden'**
   String get logout;
-
-  /// No description provided for @changeAlbum.
-  ///
-  /// In de, this message translates to:
-  /// **'Anderes Album'**
-  String get changeAlbum;
 
   /// No description provided for @emptyAlbum.
   ///

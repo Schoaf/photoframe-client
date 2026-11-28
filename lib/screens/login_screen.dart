@@ -10,10 +10,8 @@ import '../models/photos.dart';
 import '../services/certificate_trust.dart';
 import '../services/synology_photos_client.dart';
 import '../state/account.dart';
+import '../widgets/album_list.dart';
 import '../widgets/diagnostic_log_settings.dart';
-
-/// The album the frame shows is usually called this - preselected.
-const _frameAlbumName = 'FotoFrame';
 
 /// Synology address, user and password, then the album.
 class LoginScreen extends ConsumerStatefulWidget {
@@ -167,7 +165,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             : BackButton(onPressed: () => setState(() => _albums = null)),
       ),
       body: SafeArea(
-        child: albums == null ? _form(l10n) : _albumList(l10n, albums),
+        child: albums == null
+            ? _form(l10n)
+            : AlbumList(albums: albums, onChoose: _choose),
       ),
     );
   }
@@ -227,40 +227,4 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ],
     ),
   );
-
-  Widget _albumList(AppLocalizations l10n, List<PhotoAlbum> albums) {
-    if (albums.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.all(24),
-        child: Text(l10n.noAlbums),
-      );
-    }
-    final sorted = [...albums]
-      ..sort((a, b) {
-        final isFrameA = a.name == _frameAlbumName ? 0 : 1;
-        final isFrameB = b.name == _frameAlbumName ? 0 : 1;
-        return isFrameA != isFrameB
-            ? isFrameA - isFrameB
-            : a.name.toLowerCase().compareTo(b.name.toLowerCase());
-      });
-    return ListView(
-      children: [
-        for (final album in sorted)
-          ListTile(
-            leading: Icon(
-              album.isShared ? Icons.folder_shared : Icons.photo_album,
-            ),
-            title: Text(album.name),
-            subtitle: Text(
-              [
-                l10n.photoCount(album.itemCount),
-                if (album.isShared) l10n.sharedAlbum,
-              ].join(' · '),
-            ),
-            selected: album.name == _frameAlbumName,
-            onTap: () => _choose(album),
-          ),
-      ],
-    );
-  }
 }
