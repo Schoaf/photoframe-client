@@ -263,8 +263,20 @@ abstract class AppLocalizations {
   /// No description provided for @cropHint.
   ///
   /// In de, this message translates to:
-  /// **'Verschieben und zoomen, bis der Rahmen zeigt, was er zeigen soll.'**
+  /// **'Mit zwei Fingern zoomen und das Foto verschieben, bis es im Rahmen schön aussieht.'**
   String get cropHint;
+
+  /// No description provided for @previousPhoto.
+  ///
+  /// In de, this message translates to:
+  /// **'Voriges Foto'**
+  String get previousPhoto;
+
+  /// No description provided for @nextPhoto.
+  ///
+  /// In de, this message translates to:
+  /// **'Nächstes Foto'**
+  String get nextPhoto;
 
   /// No description provided for @wholeHint.
   ///

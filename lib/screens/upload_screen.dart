@@ -123,6 +123,20 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
           title: Text(
             _hasStarted ? l10n.uploading : l10n.photoOf(_page + 1, count),
           ),
+          actions: [
+            if (!_hasStarted && count > 1) ...[
+              IconButton(
+                tooltip: l10n.previousPhoto,
+                icon: const Icon(Icons.chevron_left),
+                onPressed: _page == 0 ? null : () => _turnTo(_page - 1),
+              ),
+              IconButton(
+                tooltip: l10n.nextPhoto,
+                icon: const Icon(Icons.chevron_right),
+                onPressed: _page == count - 1 ? null : () => _turnTo(_page + 1),
+              ),
+            ],
+          ],
         ),
         body: SafeArea(
           child: _hasStarted ? _progressList(l10n) : _editor(l10n),
@@ -130,6 +144,12 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
       ),
     );
   }
+
+  void _turnTo(int page) => _pages.animateToPage(
+    page,
+    duration: const Duration(milliseconds: 250),
+    curve: Curves.easeOut,
+  );
 
   Widget _editor(AppLocalizations l10n) {
     final count = widget.files.length;
@@ -139,6 +159,9 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
         Expanded(
           child: PageView.builder(
             controller: _pages,
+            // Swiping would take the gestures from zooming and moving the
+            // photo - the arrows in the app bar turn the page instead.
+            physics: const NeverScrollableScrollPhysics(),
             itemCount: count,
             onPageChanged: (page) => setState(() => _page = page),
             itemBuilder: (context, index) => Center(

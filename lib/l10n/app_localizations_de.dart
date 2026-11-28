@@ -111,7 +111,13 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get cropHint =>
-      'Verschieben und zoomen, bis der Rahmen zeigt, was er zeigen soll.';
+      'Mit zwei Fingern zoomen und das Foto verschieben, bis es im Rahmen schön aussieht.';
+
+  @override
+  String get previousPhoto => 'Voriges Foto';
+
+  @override
+  String get nextPhoto => 'Nächstes Foto';
 
   @override
   String get wholeHint =>

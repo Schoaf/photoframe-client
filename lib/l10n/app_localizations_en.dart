@@ -110,7 +110,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get showWhole => 'Whole photo';
 
   @override
-  String get cropHint => 'Move and zoom until the frame shows what it should.';
+  String get cropHint =>
+      'Pinch to zoom and drag the photo until it looks right in the frame.';
+
+  @override
+  String get previousPhoto => 'Previous photo';
+
+  @override
+  String get nextPhoto => 'Next photo';
 
   @override
   String get wholeHint =>
