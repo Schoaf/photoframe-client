@@ -188,4 +188,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noCrop => 'No section set yet';
+
+  @override
+  String get certificateTitle => 'Trust this certificate?';
+
+  @override
+  String certificateText(String host) {
+    return '$host uses a certificate that isn\'t signed by a known authority – normal for a Synology with a self-signed certificate. Only trust it if you\'re sure it\'s yours. DSM shows the fingerprint under Control Panel › Security › Certificate.';
+  }
+
+  @override
+  String certificateIssuedTo(String subject) {
+    return 'Issued to: $subject';
+  }
+
+  @override
+  String get certificateTrust => 'Trust';
 }

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,9 +7,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'l10n/app_localizations.dart';
 import 'screens/album_screen.dart';
 import 'screens/login_screen.dart';
+import 'services/certificate_trust.dart';
 import 'state/account.dart';
 
-void main() => runApp(const ProviderScope(child: PhotoFrameClientApp()));
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final trust = await CertificateTrust.load();
+  HttpOverrides.global = trust;
+  runApp(
+    ProviderScope(
+      overrides: [certificateTrustProvider.overrideWithValue(trust)],
+      child: const PhotoFrameClientApp(),
+    ),
+  );
+}
 
 class PhotoFrameClientApp extends ConsumerWidget {
   const PhotoFrameClientApp({super.key});

@@ -367,6 +367,30 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Noch kein Ausschnitt gesetzt'**
   String get noCrop;
+
+  /// No description provided for @certificateTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Zertifikat vertrauen?'**
+  String get certificateTitle;
+
+  /// No description provided for @certificateText.
+  ///
+  /// In de, this message translates to:
+  /// **'{host} verwendet ein Zertifikat, das nicht von einer bekannten Stelle signiert ist – bei einer Synology mit selbst signiertem Zertifikat ist das normal. Vertraue ihm nur, wenn du sicher bist, dass es deine ist. Den Fingerabdruck zeigt DSM unter Systemsteuerung › Sicherheit › Zertifikat.'**
+  String certificateText(String host);
+
+  /// No description provided for @certificateIssuedTo.
+  ///
+  /// In de, this message translates to:
+  /// **'Ausgestellt für: {subject}'**
+  String certificateIssuedTo(String subject);
+
+  /// No description provided for @certificateTrust.
+  ///
+  /// In de, this message translates to:
+  /// **'Vertrauen'**
+  String get certificateTrust;
 }
 
 class _AppLocalizationsDelegate

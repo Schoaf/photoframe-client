@@ -189,4 +189,20 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get noCrop => 'Noch kein Ausschnitt gesetzt';
+
+  @override
+  String get certificateTitle => 'Zertifikat vertrauen?';
+
+  @override
+  String certificateText(String host) {
+    return '$host verwendet ein Zertifikat, das nicht von einer bekannten Stelle signiert ist – bei einer Synology mit selbst signiertem Zertifikat ist das normal. Vertraue ihm nur, wenn du sicher bist, dass es deine ist. Den Fingerabdruck zeigt DSM unter Systemsteuerung › Sicherheit › Zertifikat.';
+  }
+
+  @override
+  String certificateIssuedTo(String subject) {
+    return 'Ausgestellt für: $subject';
+  }
+
+  @override
+  String get certificateTrust => 'Vertrauen';
 }

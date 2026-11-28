@@ -44,5 +44,9 @@
   "discardText": "The selected photos won't be uploaded.",
   "discard": "Don't upload",
   "keepEditing": "Keep editing",
-  "noCrop": "No section set yet"
+  "noCrop": "No section set yet",
+  "certificateTitle": "Trust this certificate?",
+  "certificateText": "{host} uses a certificate that isn't signed by a known authority – normal for a Synology with a self-signed certificate. Only trust it if you're sure it's yours. DSM shows the fingerprint under Control Panel › Security › Certificate.",
+  "certificateIssuedTo": "Issued to: {subject}",
+  "certificateTrust": "Trust"
 }

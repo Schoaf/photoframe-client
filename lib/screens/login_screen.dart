@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/photos.dart';
+import '../services/certificate_trust.dart';
 import '../services/synology_photos_client.dart';
 import '../state/account.dart';
 
@@ -81,12 +84,58 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       error = l10n.loginUnreachable;
     }
     if (!mounted) return;
+    final host = Uri.tryParse(_serverUrl)?.host ?? '';
+    final certificate = ref.read(certificateTrustProvider).rejectedFor(host);
+    if (albums == null && certificate != null) {
+      setState(() => _isBusy = false);
+      if (await _askToTrust(host, certificate)) return _login();
+      return;
+    }
     setState(() {
       _isBusy = false;
       _error = error;
       _albums = albums;
       _client = client;
     });
+  }
+
+  /// A self-signed certificate: trust it from now on if the user says so.
+  Future<bool> _askToTrust(String host, X509Certificate certificate) async {
+    final l10n = AppLocalizations.of(context);
+    final isTrusted = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.certificateTitle),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              Text(l10n.certificateText(host)),
+              Text(l10n.certificateIssuedTo(certificate.subject)),
+              SelectableText(
+                formatFingerprint(fingerprintOf(certificate)),
+                style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.certificateTrust),
+          ),
+        ],
+      ),
+    );
+    if (isTrusted != true) return false;
+    await ref.read(certificateTrustProvider).trust(host, certificate);
+    return true;
   }
 
   Future<void> _choose(PhotoAlbum album) async {

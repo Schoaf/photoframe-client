@@ -51,5 +51,11 @@
   "discardText": "Die ausgewählten Fotos werden nicht hochgeladen.",
   "discard": "Nicht hochladen",
   "keepEditing": "Weiter bearbeiten",
-  "noCrop": "Noch kein Ausschnitt gesetzt"
+  "noCrop": "Noch kein Ausschnitt gesetzt",
+  "certificateTitle": "Zertifikat vertrauen?",
+  "certificateText": "{host} verwendet ein Zertifikat, das nicht von einer bekannten Stelle signiert ist – bei einer Synology mit selbst signiertem Zertifikat ist das normal. Vertraue ihm nur, wenn du sicher bist, dass es deine ist. Den Fingerabdruck zeigt DSM unter Systemsteuerung › Sicherheit › Zertifikat.",
+  "@certificateText": {"placeholders": {"host": {"type": "String"}}},
+  "certificateIssuedTo": "Ausgestellt für: {subject}",
+  "@certificateIssuedTo": {"placeholders": {"subject": {"type": "String"}}},
+  "certificateTrust": "Vertrauen"
 }
