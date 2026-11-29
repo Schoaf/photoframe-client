@@ -38,10 +38,13 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
   /// it any more.
   late final _isEdited = List.filled(widget.files.length, false);
   final _faceFinder = FaceFinder();
-  late final _faceCrops = List<Future<FrameCrop?>?>.filled(
+  late final _found = List<Future<FoundFaces?>?>.filled(
     widget.files.length,
     null,
   );
+
+  /// The faces found per photo, framed in the editor.
+  late final _faces = List<List<Rect>>.filled(widget.files.length, const []);
 
   /// The photos' ids in the upload queue, once they are in it.
   List<String>? _queueIds;
@@ -66,19 +69,24 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
 
   /// The faces of the shown photo and the next, so it's ready on turning.
   void _findFacesAround(int page) {
-    _faceCrop(page);
-    if (page + 1 < widget.files.length) _faceCrop(page + 1);
+    _findFaces(page);
+    if (page + 1 < widget.files.length) _findFaces(page + 1);
   }
 
-  /// The default part around the photo's faces, once - and shown unless
-  /// the user set a part already.
-  Future<FrameCrop?> _faceCrop(int index) => _faceCrops[index] ??= _faceFinder
-      .cropFor(widget.files[index].path)
-      .then((crop) {
-        if (crop != null && mounted && !_isEdited[index]) {
-          setState(() => _crops[index] = _lastPart[index] = crop);
+  /// The photo's faces, once - and the default part around them, shown
+  /// unless the user set a part already.
+  Future<FoundFaces?> _findFaces(int index) => _found[index] ??= _faceFinder
+      .find(widget.files[index].path)
+      .then((found) {
+        if (found != null && mounted) {
+          setState(() {
+            _faces[index] = found.faces;
+            if (!_isEdited[index]) {
+              _crops[index] = _lastPart[index] = found.crop;
+            }
+          });
         }
-        return crop;
+        return found;
       });
 
   /// The queue entries of the photos - null for one that is done.
@@ -114,7 +122,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
 
   /// For a photo never looked at: the default section.
   Future<FrameCrop> _initialCrop(int index) async {
-    if (await _faceCrop(index) case final crop?) return crop;
+    if (await _findFaces(index) case (:final crop, faces: _)?) return crop;
     final size = await imageSize(previewOf(_previews[index], edge: 64));
     return FrameCrop.initial(size.width, size.height);
   }
@@ -208,6 +216,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
                 child: FrameCropEditor(
                   image: _previews[index],
                   crop: _crops[index],
+                  faces: _faces[index],
                   onChanged: (crop) => setState(() {
                     // The first is the editor's default, not the user's.
                     if (_crops[index] != null) _isEdited[index] = true;

@@ -13,9 +13,14 @@ class FrameCropEditor extends StatefulWidget {
     required this.image,
     required this.crop,
     required this.onChanged,
+    this.faces = const [],
   });
 
   final ImageProvider image;
+
+  /// Faces found on the photo, in units of its width and height - framed,
+  /// so one sees they were found.
+  final List<Rect> faces;
 
   /// null until the photo's size is known - then [onChanged] gets the
   /// initial crop.
@@ -129,7 +134,7 @@ class _FrameCropEditorState extends State<FrameCropEditor> {
                       builder: (context, constraints) {
                         final window = constraints.biggest;
                         return crop.isWhole
-                            ? _whole()
+                            ? _whole(window, imageSize)
                             : _movable(window, imageSize, crop);
                       },
                     ),
@@ -145,14 +150,22 @@ class _FrameCropEditorState extends State<FrameCropEditor> {
     child: Image(image: widget.image, fit: BoxFit.cover),
   );
 
-  Widget _whole() => Stack(
-    fit: StackFit.expand,
-    children: [
-      _blurred(),
-      const ColoredBox(color: Color(0x33000000)),
-      Image(image: widget.image, fit: BoxFit.contain),
-    ],
-  );
+  Widget _whole(Size window, Size imageSize) {
+    final shown = applyBoxFit(BoxFit.contain, imageSize, window).destination;
+    final photo = Alignment.center.inscribe(shown, Offset.zero & window);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        _blurred(),
+        const ColoredBox(color: Color(0x33000000)),
+        Image(image: widget.image, fit: BoxFit.contain),
+        Positioned.fromRect(
+          rect: photo,
+          child: CustomPaint(painter: FacesPainter(widget.faces)),
+        ),
+      ],
+    );
+  }
 
   Widget _movable(Size window, Size imageSize, FrameCrop crop) {
     final cover = coverSize(imageSize, window);
@@ -187,12 +200,60 @@ class _FrameCropEditorState extends State<FrameCropEditor> {
           },
           child: SizedBox.fromSize(
             size: cover,
-            child: Image(image: widget.image, fit: BoxFit.fill),
+            child: CustomPaint(
+              foregroundPainter: FacesPainter(
+                widget.faces,
+                transform: _transform,
+              ),
+              child: Image(image: widget.image, fit: BoxFit.fill),
+            ),
           ),
         ),
       ],
     );
   }
+}
+
+/// Frames [faces] (in units of the painted size). With [transform], the
+/// lines keep their width however far the photo is zoomed.
+class FacesPainter extends CustomPainter {
+  FacesPainter(this.faces, {this.transform}) : super(repaint: transform);
+
+  final List<Rect> faces;
+  final TransformationController? transform;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (faces.isEmpty) return;
+    final scale = transform?.value.storage[0] ?? 1;
+    final shadow = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4 / scale
+      ..color = const Color(0x66000000);
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2 / scale
+      ..color = Colors.white;
+    for (final face in faces) {
+      final rect = Rect.fromLTRB(
+        face.left * size.width,
+        face.top * size.height,
+        face.right * size.width,
+        face.bottom * size.height,
+      );
+      final rounded = RRect.fromRectAndRadius(
+        rect,
+        Radius.circular(rect.shortestSide * 0.12),
+      );
+      canvas
+        ..drawRRect(rounded, shadow)
+        ..drawRRect(rounded, line);
+    }
+  }
+
+  @override
+  bool shouldRepaint(FacesPainter oldDelegate) =>
+      oldDelegate.faces != faces || oldDelegate.transform != transform;
 }
 
 const maxScale = 8.0;

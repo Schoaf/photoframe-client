@@ -9,6 +9,10 @@ import '../models/frame_crop.dart';
 import 'diagnostic_log.dart';
 import 'image_size.dart';
 
+/// The faces on a photo, each in units of its width and height, and the
+/// default part around them.
+typedef FoundFaces = ({List<Rect> faces, FrameCrop crop});
+
 /// Finds faces on the phone (ML Kit, nothing leaves it) to place the
 /// default part around them.
 class FaceFinder {
@@ -23,9 +27,9 @@ class FaceFinder {
   /// ML Kit run the app out of memory.
   static const _edge = 1024;
 
-  /// The default part of the photo at [path], around its faces if any;
+  /// The faces of the photo at [path] and the default part around them;
   /// null when the photo can't be read.
-  Future<FrameCrop?> cropFor(String path) async {
+  Future<FoundFaces?> find(String path) async {
     File? copy;
     try {
       // Upright already, as Flutter applies the EXIF rotation - and PNG
@@ -45,7 +49,7 @@ class FaceFinder {
         InputImage.fromFilePath(copy.path),
       );
       DiagnosticLog.instance.info('Faces found: ${faces.length}');
-      return FrameCrop.aroundFaces(width, height, [
+      final rects = [
         for (final face in faces)
           Rect.fromLTRB(
             face.boundingBox.left / width,
@@ -53,7 +57,8 @@ class FaceFinder {
             face.boundingBox.right / width,
             face.boundingBox.bottom / height,
           ),
-      ]);
+      ];
+      return (faces: rects, crop: FrameCrop.aroundFaces(width, height, rects));
     } catch (error, stackTrace) {
       DiagnosticLog.instance.error('face finder', error, stackTrace);
       return null;
