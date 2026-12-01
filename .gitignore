@@ -49,3 +49,8 @@ app.*.map.json
 
 # Test login for API checks against the NAS - never commit
 .nas_test.env
+
+# Store screenshots: rendered by the store workflow (see tool/), not committed.
+/screenshots/
+/fastlane/screenshots/
+/fastlane/metadata/android/*/images/

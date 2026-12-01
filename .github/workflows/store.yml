@@ -1,0 +1,123 @@
+name: Store Prod Release
+# The run says which store it goes to: a tag push or "both" releases to both.
+run-name: >-
+  ${{ (inputs.stores == 'apple' && 'Apple Store Prod Release')
+  || (inputs.stores == 'google' && 'Google Play Prod Release')
+  || 'Apple Store + Google Play Prod Release' }} ${{ inputs.tag || github.ref_name }}
+
+# Push a tag like v1.0.0 once its TestFlight and Play internal-testing builds
+# are ready: renders the store screenshots, uploads them with the texts from
+# fastlane/metadata, submits the tagged commit's TestFlight build for App
+# Store review and promotes its internal-testing build to production on
+# Google Play. Manually: an existing tag, and which stores (e.g. only one,
+# when the other already went through).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag, e.g. v1.0.0
+        required: true
+      stores:
+        description: Stores
+        type: choice
+        options: [both, apple, google]
+        default: both
+
+jobs:
+  store:
+    runs-on: macos-26
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag || github.ref_name }}
+      STORES: ${{ inputs.stores || 'both' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          fetch-depth: 0
+
+      # The store tooling from this workflow's own commit - a manual run on an
+      # older tag then gets its fixes too.
+      - name: Current store tooling
+        run: git checkout "$GITHUB_SHA" -- fastlane/Fastfile tool/check_app_store_editable.py
+
+      - name: Version and builds of this commit
+        id: build
+        run: |
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          sha=$(git rev-parse HEAD)
+          # The deploy workflows build with 100 + their run number.
+          for platform in ios android; do
+            number=$(gh run list --workflow "deploy-$platform.yml" --commit "$sha" --status success \
+              --json number --jq '.[0].number')
+            if [ -z "$number" ]; then
+              echo "No successful deploy-$platform run for $sha" >&2
+              exit 1
+            fi
+            echo "$platform=$((100 + number))" >> "$GITHUB_OUTPUT"
+          done
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - run: flutter pub get
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - run: pip install pillow
+
+      - name: Sample photos
+        run: python tool/make_sample_photos.py
+
+      - name: Render screenshots
+        run: flutter test test/screenshots/store_screenshots_test.dart --dart-define=RENDER_SCREENSHOTS=true
+
+      - name: Compose screenshots
+        run: |
+          python tool/compose_store_screenshots.py
+          python tool/compose_store_banner.py
+          python tool/prepare_store_uploads.py
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0'
+          bundler-cache: true
+
+      # deliver would otherwise rename a version still in review to this one.
+      - name: Check no App Store version is in review
+        if: env.STORES != 'google'
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+        run: |
+          pip install pyjwt cryptography
+          python tool/check_app_store_editable.py ${{ steps.build.outputs.version }}
+
+      - name: App Store
+        if: env.STORES != 'google'
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          ASC_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+        run: bundle exec fastlane store_ios version:${{ steps.build.outputs.version }} build:${{ steps.build.outputs.ios }}
+
+      - name: App Store submission
+        if: env.STORES != 'google'
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          ASC_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+        run: bundle exec fastlane submit_ios version:${{ steps.build.outputs.version }} build:${{ steps.build.outputs.ios }}
+
+      - name: Google Play
+        # Also when the App Store step failed - the two stores are independent.
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && env.STORES != 'apple' }}
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: bundle exec fastlane store_android build:${{ steps.build.outputs.android }}
