@@ -1,0 +1,22 @@
+PhotoFrame Client puts photos from your phone onto your digital picture frame – through an album in Synology Photos on your own Synology NAS.
+
+Features:
+• Pick photos from your library and upload them to the frame's album
+• Set for each photo which part the frame shows – or the whole photo on a blurred background
+• The part centres itself on the faces; face detection runs on the device only
+• Take photos out of the album – they stay on the Synology
+• Queue: what couldn't be uploaded can be sent again later
+• Your own albums and albums shared with you
+• Synology with a self-signed certificate, after you confirm its fingerprint
+• Lock with Face ID or fingerprint
+• Optional diagnostic log – without photos, passwords or session data
+
+Requirements:
+• A Synology NAS with Synology Photos, reachable from your phone
+• An account without two-factor sign-in that the frame's album is shared with (with the right to upload)
+
+Privacy: your photos and sign-in go to your Synology only. No ads, no tracking, no data to the developer.
+
+The frame itself is the PhotoFrame app for Android tablets: github.com/Schoaf/photoframe
+
+Synology and Synology Photos are trademarks of Synology Inc. This app is not a Synology product.

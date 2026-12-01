@@ -1,0 +1,22 @@
+PhotoFrame Client bringt Fotos vom Handy auf deinen digitalen Bilderrahmen – über ein Album in Synology Photos auf deiner eigenen Synology.
+
+Funktionen:
+• Fotos aus der Mediathek auswählen und ins Album für den Rahmen hochladen
+• Für jedes Foto festlegen, welcher Ausschnitt am Rahmen zu sehen ist – oder das ganze Foto mit unscharfem Hintergrund
+• Der Ausschnitt legt sich von selbst um die Gesichter; die Gesichtserkennung läuft nur auf dem Gerät
+• Fotos aus dem Album nehmen – auf der Synology bleiben sie erhalten
+• Warteschlange: Was nicht hochgeladen werden konnte, lässt sich später nochmal senden
+• Eigene und mit dir geteilte Alben
+• Synology mit selbst signiertem Zertifikat, nach Bestätigung des Fingerabdrucks
+• Sperre mit Face ID oder Fingerabdruck
+• Diagnose-Protokoll auf Wunsch – ohne Fotos, Passwörter oder Sitzungsdaten
+
+Voraussetzungen:
+• Eine Synology mit Synology Photos, erreichbar vom Handy
+• Ein Konto ohne 2-Faktor-Anmeldung, mit dem das Album für den Rahmen geteilt ist (mit dem Recht hochzuladen)
+
+Datenschutz: Deine Fotos und Zugangsdaten gehen nur an deine Synology. Keine Werbung, kein Tracking, keine Daten an den Entwickler.
+
+Der Rahmen selbst ist die App PhotoFrame für Android-Tablets: github.com/Schoaf/photoframe
+
+Synology und Synology Photos sind Marken der Synology Inc. Diese App ist kein Produkt von Synology.
