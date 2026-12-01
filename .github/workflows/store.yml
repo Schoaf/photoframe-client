@@ -1,6 +1,7 @@
 name: Store Prod Release
 # The run says which store it goes to: a tag push or "both" releases to both.
 run-name: >-
+  ${{ inputs.mode == 'listing' && 'Store listing only' || '' }}
   ${{ (inputs.stores == 'apple' && 'Apple Store Prod Release')
   || (inputs.stores == 'google' && 'Google Play Prod Release')
   || 'Apple Store + Google Play Prod Release' }} ${{ inputs.tag || github.ref_name }}
@@ -10,15 +11,22 @@ run-name: >-
 # fastlane/metadata, submits the tagged commit's TestFlight build for App
 # Store review and promotes its internal-testing build to production on
 # Google Play. Manually: an existing tag, and which stores (e.g. only one,
-# when the other already went through).
+# when the other already went through) - or "listing" without a tag: texts
+# and pictures of the branch's commit only, nothing submitted or released
+# (to check them first, and for Google's first release, done by hand).
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing tag, e.g. v1.0.0
-        required: true
+        description: Existing tag, e.g. v1.0.0 (empty for a listing - the branch's version)
+        required: false
+      mode:
+        description: Mode
+        type: choice
+        options: [release, listing]
+        default: release
       stores:
         description: Stores
         type: choice
@@ -32,6 +40,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ inputs.tag || github.ref_name }}
       STORES: ${{ inputs.stores || 'both' }}
+      MODE: ${{ inputs.mode || 'release' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -46,6 +55,10 @@ jobs:
       - name: Version and builds of this commit
         id: build
         run: |
+          # A listing without a tag: the version the branch is at.
+          if [ "$MODE" = listing ] && [ "${{ inputs.tag }}" = "" ]; then
+            TAG="v$(sed -n 's/^version: \([^+]*\).*/\1/p' pubspec.yaml)"
+          fi
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
           sha=$(git rev-parse HEAD)
           # The deploy workflows build with 100 + their run number.
@@ -108,7 +121,7 @@ jobs:
         run: bundle exec fastlane store_ios version:${{ steps.build.outputs.version }} build:${{ steps.build.outputs.ios }}
 
       - name: App Store submission
-        if: env.STORES != 'google'
+        if: env.STORES != 'google' && env.MODE == 'release'
         env:
           ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
@@ -120,4 +133,9 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' && env.STORES != 'apple' }}
         env:
           PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-        run: bundle exec fastlane store_android build:${{ steps.build.outputs.android }}
+        run: |
+          if [ "$MODE" = listing ]; then
+            bundle exec fastlane listing_android
+          else
+            bundle exec fastlane store_android build:${{ steps.build.outputs.android }}
+          fi

@@ -62,3 +62,16 @@ lane :store_android do |options|
     skip_upload_aab: true,
   )
 end
+
+# Only the store listing - texts, screenshots, feature graphic and icon - no
+# release: for the first one, which Google wants done by hand on a full
+# listing.
+lane :listing_android do
+  supply(
+    json_key_data: ENV.fetch("PLAY_JSON"),
+    metadata_path: "./fastlane/metadata/android",
+    skip_upload_apk: true,
+    skip_upload_aab: true,
+    skip_upload_changelogs: true,
+  )
+end
