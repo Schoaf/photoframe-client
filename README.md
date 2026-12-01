@@ -43,7 +43,7 @@ flutter analyze
 ### Releases
 
 - **Push to `master`:** builds and uploads to TestFlight (`deploy-ios.yml`) and Google Play internal testing (`deploy-android.yml`). The build number is 100 + the run number.
-- **Tag `vX.Y.Z`:** `store.yml` renders the store screenshots, uploads them with the texts from `fastlane/metadata`, submits the tagged commit's TestFlight build for review and promotes its internal-testing build to production. Set the version in `pubspec.yaml` and the release notes in `fastlane/metadata/ios/*/release_notes.txt` first.
+- **Tag `vX.Y.Z`:** `store.yml` renders the store screenshots, uploads them with the texts from `fastlane/metadata`, submits the tagged commit's TestFlight build for review and promotes its internal-testing build to production. Set the version in `pubspec.yaml` and, from the second version on, the release notes in `fastlane/metadata/ios/*/release_notes.txt` first (Apple takes none for the first version; they also become the Play changelog).
 
 ### Store screenshots
 

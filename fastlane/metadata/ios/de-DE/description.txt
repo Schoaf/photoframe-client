@@ -8,7 +8,7 @@ Funktionen:
 • Warteschlange: Was nicht hochgeladen werden konnte, lässt sich später nochmal senden
 • Eigene und mit dir geteilte Alben
 • Synology mit selbst signiertem Zertifikat, nach Bestätigung des Fingerabdrucks
-• Sperre mit Face ID oder Fingerabdruck
+• Sperre mit Face ID oder Touch ID
 • Diagnose-Protokoll auf Wunsch – ohne Fotos, Passwörter oder Sitzungsdaten
 
 Voraussetzungen:
@@ -17,6 +17,6 @@ Voraussetzungen:
 
 Datenschutz: Deine Fotos und Zugangsdaten gehen nur an deine Synology. Keine Werbung, kein Tracking, keine Daten an den Entwickler.
 
-Der Rahmen selbst ist die App PhotoFrame für Android-Tablets: github.com/Schoaf/photoframe
+Der Rahmen selbst ist die App PhotoFrame für Tablets: github.com/Schoaf/photoframe
 
 Synology und Synology Photos sind Marken der Synology Inc. Diese App ist kein Produkt von Synology.

@@ -5,7 +5,7 @@ notes into the folders fastlane uploads from (fastlane/Fastfile):
 
 - fastlane/screenshots/ios/<locale>/      iPhone 6.9" and iPad 13"
 - fastlane/metadata/android/<locale>/images/  phone and feature graphic
-- fastlane/metadata/android/<locale>/changelogs/default.txt  from the App Store release notes
+- fastlane/metadata/android/<locale>/changelogs/default.txt  from the App Store release notes, if any
 
 Run after both compose scripts; the output isn't committed.
 """
@@ -48,9 +48,13 @@ def main() -> None:
             copy_screens(lang, platform_dir, images / kind)
         shutil.copy(STORE / lang / "banner" / f"{lang}_banner_1024x500.png", images / "featureGraphic.png")
 
-        changelogs = android / "changelogs"
-        changelogs.mkdir(parents=True, exist_ok=True)
-        shutil.copy(FASTLANE / "metadata" / "ios" / ios_locale / "release_notes.txt", changelogs / "default.txt")
+        # None for the first version - Apple takes no release notes for it,
+        # and Play keeps its own changelog.
+        notes = FASTLANE / "metadata" / "ios" / ios_locale / "release_notes.txt"
+        if notes.exists():
+            changelogs = android / "changelogs"
+            changelogs.mkdir(parents=True, exist_ok=True)
+            shutil.copy(notes, changelogs / "default.txt")
     print(f"Prepared store uploads under {FASTLANE}")
 
 
