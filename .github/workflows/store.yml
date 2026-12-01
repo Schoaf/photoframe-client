@@ -1,10 +1,11 @@
-name: Store Prod Release
-# The run says which store it goes to: a tag push or "both" releases to both.
+name: Store Release or Listing
+# The run says what it does and which store it goes to: a tag push or "both"
+# goes to both.
 run-name: >-
-  ${{ inputs.mode == 'listing' && 'Store listing only' || '' }}
-  ${{ (inputs.stores == 'apple' && 'Apple Store Prod Release')
-  || (inputs.stores == 'google' && 'Google Play Prod Release')
-  || 'Apple Store + Google Play Prod Release' }} ${{ inputs.tag || github.ref_name }}
+  ${{ inputs.mode == 'listing' && 'Store Listing Upload' || 'Store Prod Release' }}:
+  ${{ (inputs.stores == 'apple' && 'Apple Store')
+  || (inputs.stores == 'google' && 'Google Play')
+  || 'Apple Store + Google Play' }} ${{ inputs.tag || github.ref_name }}
 
 # Push a tag like v1.0.0 once its TestFlight and Play internal-testing builds
 # are ready: renders the store screenshots, uploads them with the texts from
